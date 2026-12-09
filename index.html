@@ -989,7 +989,7 @@
          7. 8.2   + 17.38 = 25.58  (top-3 需補 0)
          8. 6.9   + 14.95 = 21.85  (top-3 需補 0)
          ========================================================= */
-      const STORAGE_KEY = 'decimal_add_grade4_v2';
+      const STORAGE_KEY = 'decimal_add_grade4_v3';
       const COL_NAMES = ['十位', '個位', '十分位', '百分位'];
       const PAUSE_THRESHOLD_SEC = 30;
 
@@ -1158,7 +1158,6 @@
 
       // 取得該題所有需要補零的欄位 key（例如 ['top-3']）
       function getPadKeysForQuestion(q) {
-        return []; // v2：補的 0 由 App 直接顯示淺灰色，學生不用自己填
         const keys = [];
         for (let i = 0; i < 4; i++) {
           if (q.top[i].needPadZero) keys.push('top-' + i);
@@ -1431,8 +1430,6 @@
         // 渲染被加數與加數（需要補零的格子挖空為可點選的虛線方格）
         function renderOperandCell(el, cellData, padKey, colIdx) {
           if (cellData.needPadZero) {
-            el.innerHTML = '<span style="color:#B5B2A8">0</span>';
-            return;
             const val = state.padInputs[padKey] || '';
             const isSelected = !state.currentSolved && state.selectedTarget === padKey;
             const isWrong = !state.currentSolved && state.wrongPads.indexOf(padKey) !== -1;
@@ -1553,6 +1550,10 @@
             });
           } else if (target.indexOf('top-') === 0 || target.indexOf('bot-') === 0) {
             state.padInputs[target] = num;
+            // v3：補 0 格填完，自動跳到下一個補 0 格；都填完就跳到百分位答案格
+            var pk = getPadKeysForQuestion(QUESTIONS[state.currentIndex]);
+            var nextPad = pk.filter(function (k) { return !(state.padInputs[k]); })[0];
+            state.selectedTarget = nextPad || 'ans-3';
             state.wrongPads = state.wrongPads.filter(function (k) {
               return k !== target;
             });
