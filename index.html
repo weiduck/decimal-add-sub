@@ -142,6 +142,28 @@
       line-height: 1.2;
     }
 
+    .h-ans-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 3.2em;
+      height: 1.4em;
+      padding: 0 0.3em;
+      margin-left: 0.15em;
+      vertical-align: middle;
+      border: 3px dashed #8C8A82;
+      border-radius: 12px;
+      background: #FFFFFF;
+      font: inherit;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .h-ans-box.selected { border-style: solid; border-width: 4px; border-color: var(--border-active); background: var(--bg-active); }
+    .h-ans-box.wrong { border-style: solid; border-width: 4px; border-color: var(--error-border); background: var(--error-bg); color: #B42318; }
+    .h-ans-box.correct-locked { border-style: solid; border-color: var(--success-border); background: var(--success-bg); color: var(--success-text); }
+    .num-grid .dot-key { grid-column: span 2; }
+    .dot-glyph { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--decimal-pink); }
+
     .horizontal-eq .inline-dot {
       color: var(--decimal-pink);
       font-weight: 900;
@@ -402,12 +424,12 @@
 
     .num-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 16px;
     }
 
     .num-key {
-      min-width: 80px;
+      min-width: 0;
       min-height: 84px;
       border: 2px solid var(--btn-key-border);
       border-radius: 16px;
@@ -511,7 +533,7 @@
       }
 
       .num-key {
-        min-width: 82px;
+        min-width: 0;
         min-height: 86px;
       }
 
@@ -882,6 +904,7 @@
           <button type="button" class="num-key" data-num="8">8</button>
           <button type="button" class="num-key" data-num="9">9</button>
           <button type="button" class="num-key" data-num="0">0</button>
+          <button type="button" class="num-key dot-key" data-num="." aria-label="小數點"><span class="dot-glyph"></span></button>
         </div>
 
         <div class="action-row">
@@ -989,7 +1012,7 @@
          7. 8.2   + 17.38 = 25.58  (top-3 需補 0)
          8. 6.9   + 14.95 = 21.85  (top-3 需補 0)
          ========================================================= */
-      const STORAGE_KEY = 'decimal_add_grade4_v3';
+      const STORAGE_KEY = 'decimal_add_grade4_v4';
       const COL_NAMES = ['十位', '個位', '十分位', '百分位'];
       const PAUSE_THRESHOLD_SEC = 30;
 
@@ -1156,6 +1179,13 @@
         }
       ];
 
+      // v4：橫式答案的標準寫法（小數點後尾數的 0 要去掉，例如 20.00 → 20、5.90 → 5.9）
+      function canonicalAnswer(q) {
+        var t = q.answerText;
+        if (t.indexOf('.') !== -1) t = t.replace(/0+$/, '').replace(/\.$/, '');
+        return t;
+      }
+
       // 取得該題所有需要補零的欄位 key（例如 ['top-3']）
       function getPadKeysForQuestion(q) {
         const keys = [];
@@ -1182,6 +1212,8 @@
           breakAfterNum: null,       // 3 或 6
           selectedTarget: getDefaultTargetForIndex(0), // 'ans-0'~'ans-3' 或 'top-3'/'bot-3'
           answers: ['', '', '', ''], // 目前題目填入的答案
+          hAnswer: '',               // v4：橫式答案（學生自己再填一次）
+          hWrong: false,
           padInputs: {},             // 補零空格填入內容，例如 { 'top-3': '0' }
           carries: [false, false, false, false], // 目前題目進位小格
           wrongCols: [],             // 目前標紅的錯誤答案欄位
@@ -1217,6 +1249,8 @@
           if (!parsed.padInputs || typeof parsed.padInputs !== 'object') {
             parsed.padInputs = {};
           }
+          if (typeof parsed.hAnswer !== 'string') parsed.hAnswer = '';
+          if (typeof parsed.hWrong !== 'boolean') parsed.hWrong = false;
           if (!Array.isArray(parsed.wrongPads)) {
             parsed.wrongPads = [];
           }
@@ -1304,6 +1338,7 @@
 
       function getCurrentCellLabel() {
         const target = state.selectedTarget || '';
+        if (target === 'h-ans') return '橫式答案';
         if (target.indexOf('ans-') === 0) {
           const col = Number(target.slice(4));
           if (col >= 0 && col < COL_NAMES.length) {
@@ -1424,8 +1459,13 @@
         progressLabel.textContent = '第 ' + q.id + '／' + QUESTIONS.length + ' 題';
 
         // 渲染上方橫式題目（加上「= ?」，小數點用桃紅色標示）
-        horizontalEq.innerHTML =
-          (q.text + ' = ?').replace(/\./g, '<span class="inline-dot">.</span>');
+        var dotify = function (t) { return t.replace(/\./g, '<span class="inline-dot">.</span>'); };
+        var hCls = ['h-ans-box',
+          (!state.currentSolved && state.selectedTarget === 'h-ans') ? 'selected' : '',
+          (!state.currentSolved && state.hWrong) ? 'wrong' : '',
+          state.currentSolved ? 'correct-locked' : ''].filter(Boolean).join(' ');
+        horizontalEq.innerHTML = dotify(q.text) + ' = ' +
+          '<button type="button" id="hAnsBox" class="' + hCls + '" aria-label="橫式答案">' + dotify(state.hAnswer) + '</button>';
 
         // 渲染被加數與加數（需要補零的格子挖空為可點選的虛線方格）
         function renderOperandCell(el, cellData, padKey, colIdx) {
@@ -1471,8 +1511,10 @@
 
         // 數字鍵與操作按鈕狀態
         numKeys.forEach(function (key) {
-          key.disabled = state.currentSolved;
+          key.disabled = state.currentSolved ||
+            (key.getAttribute('data-num') === '.' && state.selectedTarget !== 'h-ans');
         });
+        btnClearCell.textContent = state.selectedTarget === 'h-ans' ? '倒退一格' : '清除這一格';
 
         if (state.currentSolved) {
           btnClearCell.style.display = 'none';
@@ -1485,7 +1527,7 @@
           btnClearCell.style.display = 'flex';
           btnSubmit.style.display = 'flex';
           btnNext.style.display = 'none';
-          if (state.wrongCols.length > 0 || state.wrongPads.length > 0) {
+          if (state.wrongCols.length > 0 || state.wrongPads.length > 0 || state.hWrong) {
             feedbackBar.className = 'feedback-bar error';
             feedbackBar.textContent = '紅色框框的地方再算算看喔！';
           } else {
@@ -1508,6 +1550,15 @@
           saveState();
           render();
         });
+      });
+
+      // v4：點選橫式答案格
+      horizontalEq.addEventListener('click', function (e) {
+        if (!e.target.closest('#hAnsBox') || state.currentSolved) return;
+        recordActivity();
+        state.selectedTarget = 'h-ans';
+        saveState();
+        render();
       });
 
       // 點選補零空格（事件委派）
@@ -1540,10 +1591,17 @@
           const num = key.getAttribute('data-num');
           const target = state.selectedTarget || 'ans-3';
 
-          if (target.indexOf('ans-') === 0) {
+          if (target === 'h-ans') {
+            if (state.hAnswer.length < 6 && !(num === '.' && state.hAnswer.indexOf('.') !== -1)) {
+              state.hAnswer += num;
+            }
+            state.hWrong = false;
+          } else if (num === '.') {
+            return;
+          } else if (target.indexOf('ans-') === 0) {
             const col = Number(target.slice(4));
             state.answers[col] = num;
-            if (col > 0) state.selectedTarget = 'ans-' + (col - 1); // v2：填完自動跳到左邊一格
+            state.selectedTarget = col > 0 ? 'ans-' + (col - 1) : 'h-ans'; // 填完自動跳到左邊一格；十位填完跳到橫式答案
             // 修改該格後，移除該格的紅色錯誤標記
             state.wrongCols = state.wrongCols.filter(function (c) {
               return c !== col;
@@ -1568,7 +1626,12 @@
         if (state.currentSolved) return;
         recordActivity();
         const target = state.selectedTarget || '';
-        if (target.indexOf('ans-') === 0) {
+        if (target === 'h-ans') {
+          state.hAnswer = state.hAnswer.slice(0, -1);
+          state.hWrong = false;
+          saveState();
+          render();
+        } else if (target.indexOf('ans-') === 0) {
           const col = Number(target.slice(4));
           state.answers[col] = '';
           state.wrongCols = state.wrongCols.filter(function (c) {
@@ -1637,6 +1700,12 @@
           }
         });
 
+        // v4：檢查橫式答案（尾數的 0 要去掉）
+        const hTarget = canonicalAnswer(q);
+        const hOk = state.hAnswer === hTarget;
+        const hSameValue = !hOk && state.hAnswer !== '' && state.hAnswer !== '.' &&
+          Number(state.hAnswer) === Number(hTarget);
+
         // 記錄「第一次按完成時哪幾欄錯」
         if (log.firstAttemptWrongCols === null) {
           const firstWrongs = [];
@@ -1647,6 +1716,10 @@
           wrongIndices.forEach(function (idx) {
             firstWrongs.push(COL_NAMES[idx] + (state.answers[idx] === '' ? '（空白）' : '（填' + state.answers[idx] + '）'));
           });
+          if (!hOk) {
+            firstWrongs.push('橫式答案' + (state.hAnswer === '' ? '（空白）'
+              : '（填' + state.hAnswer + (hSameValue ? '，尾數0沒去掉' : '') + '）'));
+          }
           log.firstAttemptWrongCols = firstWrongs;
         }
 
@@ -1661,7 +1734,8 @@
           log.carryDetail = log.carryDetail.split('｜最後：')[0] + '｜最後：' + carryEval.detail;
         }
 
-        if (wrongIndices.length === 0 && wrongPadKeys.length === 0) {
+        state.hWrong = !hOk;
+        if (wrongIndices.length === 0 && wrongPadKeys.length === 0 && hOk) {
           // 全部答對
           state.wrongCols = [];
           state.wrongPads = [];
@@ -1678,6 +1752,8 @@
           // 將選取框移至第一個錯誤的補零格，或最右邊的錯誤答案格，方便學生直接修改
           if (wrongPadKeys.length > 0) {
             state.selectedTarget = wrongPadKeys[0];
+          } else if (wrongIndices.length === 0) {
+            state.selectedTarget = 'h-ans';
           } else {
             state.selectedTarget = 'ans-' + wrongIndices[wrongIndices.length - 1];
           }
@@ -1685,6 +1761,9 @@
 
         saveState();
         render();
+        if (!state.currentSolved && hSameValue && wrongIndices.length === 0 && wrongPadKeys.length === 0) {
+          feedbackBar.textContent = '小數點後面最後的 0 要去掉喔！';
+        }
       });
 
       // 按「下一題」或「完成練習」
@@ -1723,6 +1802,8 @@
         state.selectedTarget = getDefaultTargetForIndex(state.currentIndex);
         state.answers = ['', '', '', ''];
         state.padInputs = {};
+        state.hAnswer = '';
+        state.hWrong = false;
         state.carries = [false, false, false, false];
         state.wrongCols = [];
         state.wrongPads = [];
@@ -1818,7 +1899,7 @@
 
           tr.innerHTML =
             '<td>第 ' + q.id + ' 題</td>' +
-            '<td>' + q.text + ' = ' + q.answerText + '</td>' +
+            '<td>' + q.text + ' = ' + canonicalAnswer(q) + '</td>' +
             '<td>' + formatTime(log.startTime) + '</td>' +
             '<td>' + formatTime(log.finishTime) + '</td>' +
             '<td>' + (log.durationSec !== null ? log.durationSec + ' 秒' : '—') + '</td>' +
@@ -1882,7 +1963,7 @@
           const carry = log.carryCorrect === null ? '尚未作答' : log.carryDetail;
           const dur = log.durationSec !== null ? log.durationSec + '秒' : '—';
           lines.push(
-            '第' + q.id + '題 (' + q.text + ' = ' + q.answerText + ')｜' +
+            '第' + q.id + '題 (' + q.text + ' = ' + canonicalAnswer(q) + ')｜' +
             '開始:' + formatTime(log.startTime) + '｜' +
             '完成:' + formatTime(log.finishTime) + '｜' +
             '耗時:' + dur + '｜' +
