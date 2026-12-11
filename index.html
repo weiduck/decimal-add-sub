@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>小數直式加法練習</title>
+  <title>小數直式加減法練習</title>
   <style>
     /* =========================================================
        基礎設定：米白底、黑字、無干擾動畫、防止 iPad 誤觸縮放或選字
@@ -818,7 +818,7 @@
 
     <!-- 工作區：直式算式 + 數字鍵盤 -->
     <main class="workspace">
-      <section class="problem-section" aria-label="直式加法題目">
+      <section class="problem-section" aria-label="直式加減法題目">
         <!-- 上方橫式題目 -->
         <div id="horizontalEq" class="horizontal-eq" aria-label="橫式題目"></div>
 
@@ -857,7 +857,7 @@
             <div id="top-3" class="digit-cell col-hundredths"></div>
 
             <!-- 第二列數字（加數） -->
-            <div class="op-cell">+</div>
+            <div class="op-cell" id="opCell">+</div>
             <div id="bot-0" class="digit-cell col-tens"></div>
             <div id="bot-1" class="digit-cell col-ones"></div>
             <div class="decimal-cell"><span class="decimal-dot"></span></div>
@@ -929,7 +929,7 @@
   <div id="doneScreen" class="overlay-screen" role="dialog" aria-modal="true">
     <div class="overlay-card">
       <h1 class="overlay-title">全部做完了！</h1>
-      <p class="overlay-desc">8 題小數直式加法都完成了，做得真棒！</p>
+      <p class="overlay-desc">8 題小數直式加減法都完成了，做得真棒！</p>
     </div>
   </div>
 
@@ -949,7 +949,7 @@
 
       <!-- 全部重來二次確認區（不用瀏覽器原生 confirm） -->
       <div id="resetConfirmBox" class="reset-confirm-box">
-        <span style="font-weight: 700; color: #B42318;">確定要清除所有作答與紀錄，從第 1 題重新開始嗎？</span>
+        <span style="font-weight: 700; color: #B42318;">確定要清除所有作答與紀錄，換一組新的隨機題目重新開始嗎？</span>
         <div style="display: flex; gap: 10px;">
           <button type="button" id="btnResetConfirm" class="t-btn t-btn-danger">確定清除</button>
           <button type="button" id="btnResetCancel" class="t-btn">取消</button>
@@ -969,7 +969,7 @@
               <th>完成時間</th>
               <th>花費秒數</th>
               <th>第一次按完成錯誤欄位</th>
-              <th>進位小格</th>
+              <th>進位／退位小格</th>
               <th>按完成次數</th>
             </tr>
           </thead>
@@ -1012,172 +1012,63 @@
          7. 8.2   + 17.38 = 25.58  (top-3 需補 0)
          8. 6.9   + 14.95 = 21.85  (top-3 需補 0)
          ========================================================= */
-      const STORAGE_KEY = 'decimal_add_grade4_v4';
+      const STORAGE_KEY = 'decimal_addsub_grade4_v5';
       const COL_NAMES = ['十位', '個位', '十分位', '百分位'];
       const PAUSE_THRESHOLD_SEC = 30;
 
-      const QUESTIONS = [
-        {
-          id: 1,
-          text: '7.3 + 2.05',
-          answerText: '9.35',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '7', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '', needPadZero: true }
-          ],
-          bot: [
-            { val: '', needPadZero: false },
-            { val: '2', needPadZero: false },
-            { val: '0', needPadZero: false },
-            { val: '5', needPadZero: false }
-          ],
-          ans: ['', '9', '3', '5'],
-          // 9.35：無任何進位
-          carries: [false, false, false, false]
-        },
-        {
-          id: 2,
-          text: '6.6 + 3.48',
-          answerText: '10.08',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '6', needPadZero: false },
-            { val: '6', needPadZero: false },
-            { val: '', needPadZero: true }
-          ],
-          bot: [
-            { val: '', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '4', needPadZero: false },
-            { val: '8', needPadZero: false }
-          ],
-          ans: ['1', '0', '0', '8'],
-          // 十分位 6+4=10 進 1 到個位；個位 6+3+1=10 進 1 到十位
-          carries: [true, true, false, false]
-        },
-        {
-          id: 3,
-          text: '17.38 + 2.62',
-          answerText: '20.00',
-          top: [
-            { val: '1', needPadZero: false },
-            { val: '7', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '8', needPadZero: false }
-          ],
-          bot: [
-            { val: '', needPadZero: false },
-            { val: '2', needPadZero: false },
-            { val: '6', needPadZero: false },
-            { val: '2', needPadZero: false }
-          ],
-          ans: ['2', '0', '0', '0'],
-          // 百分位、十分位、個位皆進 1
-          carries: [true, true, true, false]
-        },
-        {
-          id: 4,
-          text: '4.36 + 15.64',
-          answerText: '20.00',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '4', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '6', needPadZero: false }
-          ],
-          bot: [
-            { val: '1', needPadZero: false },
-            { val: '5', needPadZero: false },
-            { val: '6', needPadZero: false },
-            { val: '4', needPadZero: false }
-          ],
-          ans: ['2', '0', '0', '0'],
-          // 百分位、十分位、個位皆進 1
-          carries: [true, true, true, false]
-        },
-        {
-          id: 5,
-          text: '2.81 + 3.09',
-          answerText: '5.90',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '2', needPadZero: false },
-            { val: '8', needPadZero: false },
-            { val: '1', needPadZero: false }
-          ],
-          bot: [
-            { val: '', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '0', needPadZero: false },
-            { val: '9', needPadZero: false }
-          ],
-          ans: ['', '5', '9', '0'],
-          // 百分位 1+9=10 進 1 到十分位
-          carries: [false, false, true, false]
-        },
-        {
-          id: 6,
-          text: '4.56 + 3.47',
-          answerText: '8.03',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '4', needPadZero: false },
-            { val: '5', needPadZero: false },
-            { val: '6', needPadZero: false }
-          ],
-          bot: [
-            { val: '', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '4', needPadZero: false },
-            { val: '7', needPadZero: false }
-          ],
-          ans: ['', '8', '0', '3'],
-          // 百分位 6+7=13 進 1 到十分位；十分位 5+4+1=10 進 1 到個位
-          carries: [false, true, true, false]
-        },
-        {
-          id: 7,
-          text: '8.2 + 17.38',
-          answerText: '25.58',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '8', needPadZero: false },
-            { val: '2', needPadZero: false },
-            { val: '', needPadZero: true }
-          ],
-          bot: [
-            { val: '1', needPadZero: false },
-            { val: '7', needPadZero: false },
-            { val: '3', needPadZero: false },
-            { val: '8', needPadZero: false }
-          ],
-          ans: ['2', '5', '5', '8'],
-          // 個位 8+7=15 進 1 到十位
-          carries: [true, false, false, false]
-        },
-        {
-          id: 8,
-          text: '6.9 + 14.95',
-          answerText: '21.85',
-          top: [
-            { val: '', needPadZero: false },
-            { val: '6', needPadZero: false },
-            { val: '9', needPadZero: false },
-            { val: '', needPadZero: true }
-          ],
-          bot: [
-            { val: '1', needPadZero: false },
-            { val: '4', needPadZero: false },
-            { val: '9', needPadZero: false },
-            { val: '5', needPadZero: false }
-          ],
-          ans: ['2', '1', '8', '5'],
-          // 十分位 9+9=18 進 1 到個位；個位 6+4+1=11 進 1 到十位
-          carries: [true, true, false, false]
+      // v5：隨機出題（每組 4 題加法＋4 題減法，打亂順序；每題至少一次進位或退位）
+      function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+      function randNum() {
+        // 回傳 { h: 以百分之一為單位的整數, dp: 小數位數 }，整數部分 1–19，末位不為 0
+        var ip = rnd(1, 19), dp = Math.random() < 0.5 ? 1 : 2, h;
+        if (dp === 1) h = ip * 100 + rnd(1, 9) * 10;
+        else h = ip * 100 + rnd(0, 9) * 10 + rnd(1, 9);
+        return { h: h, dp: dp };
+      }
+      function fmt(n) { var t = (n.h / 100).toFixed(2); return n.dp === 1 ? t.slice(0, -1) : t; }
+      function digitsOf(h) { return [Math.floor(h / 1000) % 10, Math.floor(h / 100) % 10, Math.floor(h / 10) % 10, h % 10]; }
+      function operandCells(n, otherDp) {
+        var d = digitsOf(n.h);
+        return d.map(function (v, i) {
+          if (i === 0) return { val: n.h >= 1000 ? String(v) : '', needPadZero: false };
+          if (i === 3 && n.dp === 1) return { val: '', needPadZero: otherDp === 2 };
+          return { val: String(v), needPadZero: false };
+        });
+      }
+      function makeOne(op) {
+        for (var tries = 0; tries < 500; tries++) {
+          var a = randNum(), b = randNum();
+          if (op === '-') { if (a.h <= b.h) { var t = a; a = b; b = t; } if (a.h === b.h) continue; }
+          var res = op === '+' ? a.h + b.h : a.h - b.h;
+          if (res >= 10000 || res % 100 === 0 && op === '-') continue;
+          var da = digitsOf(a.h), db = digitsOf(b.h), carries = [false, false, false, false];
+          if (op === '+') {
+            var c = 0;
+            for (var k = 3; k >= 1; k--) { var sum = da[k] + db[k] + c; c = sum >= 10 ? 1 : 0; if (c) carries[k - 1] = true; }
+          } else {
+            var br = 0;
+            for (var k2 = 3; k2 >= 1; k2--) { var x = da[k2] - br - db[k2]; br = x < 0 ? 1 : 0; if (br) carries[k2 - 1] = true; }
+          }
+          if (!carries.some(Boolean)) continue;
+          var rd = digitsOf(res);
+          return {
+            op: op,
+            text: fmt(a) + (op === '+' ? ' + ' : ' − ') + fmt(b),
+            answerText: (res / 100).toFixed(2),
+            top: operandCells(a, b.dp),
+            bot: operandCells(b, a.dp),
+            ans: [res >= 1000 ? String(rd[0]) : '', String(rd[1]), String(rd[2]), String(rd[3])],
+            // 加法：進位小格標在「收到進位」的那一位；減法：標在「借出 1」的那一位
+            carries: carries
+          };
         }
-      ];
+      }
+      function generateQuestions() {
+        var ops = ['+', '+', '+', '+', '-', '-', '-', '-'];
+        for (var i = ops.length - 1; i > 0; i--) { var j = rnd(0, i), t = ops[i]; ops[i] = ops[j]; ops[j] = t; }
+        return ops.map(function (op, idx) { var q = makeOne(op); q.id = idx + 1; return q; });
+      }
+      let QUESTIONS = generateQuestions();
 
       // v4：橫式答案的標準寫法（小數點後尾數的 0 要去掉，例如 20.00 → 20、5.90 → 5.9）
       function canonicalAnswer(q) {
@@ -1206,7 +1097,9 @@
          2. 狀態管理與 localStorage 持久化
          ========================================================= */
       function createInitialState() {
+        QUESTIONS = generateQuestions();
         return {
+          questions: QUESTIONS,
           currentIndex: 0,           // 目前題號索引 (0~7)
           screen: 'question',        // 'question' | 'break' | 'done'
           breakAfterNum: null,       // 3 或 6
@@ -1242,13 +1135,14 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return createInitialState();
           const parsed = JSON.parse(raw);
-          if (!parsed || !Array.isArray(parsed.questionLogs) || parsed.questionLogs.length !== QUESTIONS.length) {
+          if (!parsed || !Array.isArray(parsed.questions) || !Array.isArray(parsed.questionLogs) || parsed.questionLogs.length !== parsed.questions.length) {
             return createInitialState();
           }
           // 相容舊版暫存資料
           if (!parsed.padInputs || typeof parsed.padInputs !== 'object') {
             parsed.padInputs = {};
           }
+          QUESTIONS = parsed.questions;
           if (typeof parsed.hAnswer !== 'string') parsed.hAnswer = '';
           if (typeof parsed.hWrong !== 'boolean') parsed.hWrong = false;
           if (!Array.isArray(parsed.wrongPads)) {
@@ -1493,10 +1387,12 @@
           renderOperandCell(document.getElementById('bot-' + i), q.bot[i], 'bot-' + i, i);
         }
 
-        // 渲染進位小格
+        document.getElementById('opCell').textContent = q.op === '-' ? '−' : '+';
+        // 渲染進位小格（減法時是退位小格：借出 1 的那一位標 −1）
         carryBtns.forEach(function (btn, idx) {
           const active = Boolean(state.carries[idx]);
-          btn.textContent = active ? '1' : '';
+          btn.textContent = active ? (q.op === '-' ? '−1' : '1') : '';
+          btn.setAttribute('aria-label', COL_NAMES[idx] + (q.op === '-' ? '退位' : '進位'));
           btn.classList.toggle('active', active);
           btn.disabled = state.currentSolved;
         });
@@ -1650,7 +1546,8 @@
       });
 
       // 檢查進位小格是否填對並產生文字說明
-      function evaluateCarries(expected, actual) {
+      function evaluateCarries(expected, actual, op) {
+        const word = op === '-' ? '退位' : '進位';
         const missing = [];
         const extra = [];
         for (let i = 0; i < 4; i++) {
@@ -1661,7 +1558,7 @@
         let detail = '有填對';
         if (ok) {
           const hasAnyCarry = expected.some(Boolean);
-          detail = hasAnyCarry ? '有填對' : '無需進位（正確）';
+          detail = hasAnyCarry ? '有填對' : '無需' + word + '（正確）';
         } else {
           const parts = [];
           if (missing.length > 0) parts.push('漏填：' + missing.join('、'));
@@ -1724,7 +1621,7 @@
         }
 
         // 評估進位小格
-        const carryEval = evaluateCarries(q.carries, state.carries);
+        const carryEval = evaluateCarries(q.carries, state.carries, q.op);
         if (log.carryCorrect === null) {
           log.carryCorrect = carryEval.ok;
           log.carryDetail = '第一次：' + carryEval.detail;
@@ -1968,7 +1865,7 @@
             '完成:' + formatTime(log.finishTime) + '｜' +
             '耗時:' + dur + '｜' +
             '首次錯欄:' + firstWrong + '｜' +
-            '進位小格:' + carry + '｜' +
+            '進位／退位小格:' + carry + '｜' +
             '按完成:' + log.submitCount + '次'
           );
         });
