@@ -801,6 +801,18 @@
       color: #B42318;
       font-weight: 700;
     }
+
+    /* v6：步驟引導 */
+    .guide-box { width: 100%; background: #FFF8E1; border: 2px solid #F5C451; border-radius: 14px; padding: 10px 16px 12px; margin-bottom: 14px; }
+    .guide-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .guide-steps span { font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #9a8a5a; border: 1px solid #ead9a6; }
+    .guide-steps span.now { background: #F59E0B; color: #fff; border-color: #F59E0B; font-weight: 700; }
+    .guide-steps span.done { color: #4b8a4b; border-color: #b9d9b9; }
+    .guide-title { font-size: 22px; font-weight: 800; color: #6b4e00; }
+    .guide-text { font-size: 19px; line-height: 1.5; color: #4a3b10; margin-top: 2px; }
+    .guide-text b { color: #c2410c; }
+    .col-header.guide-now { background: #F59E0B !important; color: #fff !important; }
+    .col-header.guide-now::before { content: '▼ '; }
   </style>
 </head>
 <body>
@@ -893,6 +905,7 @@
 
       <!-- 大尺寸點擊鍵盤 -->
       <section class="keypad-section" aria-label="數字鍵盤">
+        <div id="guideBox" class="guide-box" aria-live="polite"></div>
         <div class="num-grid">
           <button type="button" class="num-key" data-num="1">1</button>
           <button type="button" class="num-key" data-num="2">2</button>
@@ -1057,7 +1070,7 @@
             answerText: (res / 100).toFixed(2),
             top: operandCells(a, b.dp),
             bot: operandCells(b, a.dp),
-            ans: [res >= 1000 ? String(rd[0]) : '', String(rd[1]), String(rd[2]), String(rd[3])],
+            ans: [res >= 1000 ? String(rd[0]) : '', String(rd[1]), String(rd[2]), (a.dp === 1 && b.dp === 1) ? '' : String(rd[3])],
             // 加法：進位小格標在「收到進位」的那一位；減法：標在「借出 1」的那一位
             carries: carries
           };
@@ -1090,7 +1103,9 @@
       // 取得該題預設選取的輸入格（若有補零空格，預設先選補零格；否則選百分位答案格）
       function getDefaultTargetForIndex(index) {
         const padKeys = getPadKeysForQuestion(QUESTIONS[index]);
-        return padKeys.length > 0 ? padKeys[0] : 'ans-3';
+        if (padKeys.length > 0) return padKeys[0];
+        var q0 = QUESTIONS[index];
+        return (q0.top[3].val === '' && q0.bot[3].val === '') ? 'ans-2' : 'ans-3';
       }
 
       /* =========================================================
@@ -1143,6 +1158,10 @@
             parsed.padInputs = {};
           }
           QUESTIONS = parsed.questions;
+          // v6：兩個數都只有一位小數時，百分位答案空著即可（舊存檔裡是 '0'）
+          QUESTIONS.forEach(function (q) {
+            if (q.top[3].val === '' && q.bot[3].val === '' && !q.top[3].needPadZero && !q.bot[3].needPadZero) q.ans[3] = '';
+          });
           if (typeof parsed.hAnswer !== 'string') parsed.hAnswer = '';
           if (typeof parsed.hWrong !== 'boolean') parsed.hWrong = false;
           if (!Array.isArray(parsed.wrongPads)) {
@@ -1330,6 +1349,71 @@
         }
       }
 
+
+      /* v6：步驟引導——依照目前選的格子，告訴學生這一步要做什麼 */
+      function renderGuide(q) {
+        var box = document.getElementById('guideBox');
+        var pads = getPadKeysForQuestion(q);
+        var t = state.selectedTarget || '';
+        var steps = (pads.length ? ['補 0'] : []).concat(['直式從右邊算', '寫橫式', '按完成']);
+        var cur, title, text, guideCol = -1;
+        var NEXT = ['', '十位', '個位', '十分位'];
+        function digit(row, i) {
+          var c = q[row][i];
+          if (c.needPadZero) return state.padInputs[row + '-' + i] || '0';
+          return c.val;
+        }
+        if (state.currentSolved) {
+          cur = steps.length; title = '這題完成了！';
+          text = '按右下角的「' + (state.currentIndex === QUESTIONS.length - 1 ? '完成練習' : '下一題') + '」。';
+        } else if (t.indexOf('top-') === 0 || t.indexOf('bot-') === 0) {
+          cur = 1; title = '先補 0，讓位數對齊';
+          text = '上下兩個數的小數位數不一樣。在<b>虛線格</b>裡填 <b>0</b>，兩個數一樣長，才不會對錯位。';
+        } else if (t.indexOf('ans-') === 0) {
+          var i = Number(t.slice(4)); guideCol = i;
+          cur = pads.length ? 2 : 1;
+          var a = digit('top', i), b = digit('bot', i), mark = state.carries[i];
+          title = '算' + COL_NAMES[i] + '（從右邊一位一位算）';
+          if (q.op === '+') {
+            var parts = [a, b].filter(Boolean);
+            if (mark) parts.push('進位的 1');
+            if (!a && !b && mark) {
+              text = '這一位上下都沒有數字，只有<b>進位的 1</b>，就寫 1。';
+            } else if (!parts.length) {
+              text = '這一位上下都沒有數字，也沒有進位，<b>空著不用寫</b>。' + (i > 0 ? '點左邊「' + NEXT[i] + '」的答案格。' : '直接點上面橫式「=」後面的格子。');
+            } else {
+              text = '<b>' + parts.join(' + ') + '</b> 是多少？' + (parts.length === 1 && !mark ? '（只有一個數字，就照抄）' : '') +
+                (i > 0 ? '<br>滿 10 的話：在左邊<b>「' + NEXT[i] + '」上面的小格</b>點一下出現 1，這一格只寫個位數。' : '<br>算出來寫在十位的格子。');
+            }
+          } else {
+            var top = a === '' ? 0 : Number(a), eff = top - (mark ? 1 : 0);
+            var lead = mark ? '這一位借了 1 給右邊（小格有 −1），上面的 ' + top + ' 要先減 1。' : '';
+            if (a === '' && b === '') {
+              text = '這一位上下都沒有數字，<b>空著不用寫</b>。' + (i > 0 ? '點左邊「' + NEXT[i] + '」的答案格。' : '直接點上面橫式「=」後面的格子。');
+            } else if (eff < 0) {
+              text = lead + '<br>上面是 0，不夠借：先在左邊<b>「' + NEXT[i] + '」上面的小格</b>點 −1，0 變成 10，借出 1 剩 <b>9</b>，再減下面的 ' + (b || 0) + '。';
+            } else if (b === '') {
+              text = lead + '下面沒有數字，上面剩 <b>' + eff + '</b>。' + (i === 0 ? '算出 0 就<b>空著不用寫</b>，直接點橫式的格子。' : '');
+            } else {
+              text = lead + (lead ? '<br>' : '') + '上面 <b>' + eff + '</b> 減下面 <b>' + b + '</b>，夠減嗎？' +
+                (i > 0 ? '<br>不夠減：在左邊<b>「' + NEXT[i] + '」上面的小格</b>點一下出現 −1，向它借 1，上面就<b>多 10</b> 再減。'
+                       : '<br>算出 0 就空著不用寫。');
+            }
+          }
+        } else if (t === 'h-ans') {
+          var hasH = state.hAnswer !== '';
+          cur = (pads.length ? 3 : 2) + (hasH ? 1 : 0);
+          title = hasH ? '檢查一下，再按「完成」' : '把答案寫成橫式';
+          text = '把直式下面的答案抄到「=」後面，<b>要點小數點</b>。<br>小數點後面<b>最後的 0 要去掉</b>（例：5.90 → 5.9，20.00 → 20）。' +
+            (hasH ? '<br>寫好了就按<b>「完成」</b>。' : '');
+        } else {
+          cur = 1; title = '先點一個格子'; text = '從最右邊的答案格開始算。';
+        }
+        box.innerHTML = '<div class="guide-steps">' + steps.map(function (st, k) {
+            return '<span class="' + (k + 1 === cur ? 'now' : (k + 1 < cur ? 'done' : '')) + '">' + (k + 1) + ' ' + st + '</span>';
+          }).join('') + '</div><div class="guide-title">' + title + '</div><div class="guide-text">' + text + '</div>';
+        document.querySelectorAll('.col-header').forEach(function (h, k) { h.classList.toggle('guide-now', k === guideCol); });
+      }
       function render() {
         // 控制休息畫面與完成畫面
         breakScreen.classList.toggle('visible', state.screen === 'break');
@@ -1412,6 +1496,7 @@
         });
         btnClearCell.textContent = state.selectedTarget === 'h-ans' ? '倒退一格' : '清除這一格';
 
+        renderGuide(q);
         if (state.currentSolved) {
           btnClearCell.style.display = 'none';
           btnSubmit.style.display = 'none';
@@ -1582,7 +1667,7 @@
         // 逐欄檢查答案（十位若正解為空，填空白才算對；其他欄位須完全一致）
         const wrongIndices = [];
         for (let i = 0; i < 4; i++) {
-          const okLeadingZero = (i === 0 && q.ans[0] === '' && state.answers[0] === '0');
+          const okLeadingZero = ((i === 0 || i === 3) && q.ans[i] === '' && state.answers[i] === '0');
           if (state.answers[i] !== q.ans[i] && !okLeadingZero) {
             wrongIndices.push(i);
           }
