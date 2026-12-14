@@ -1644,7 +1644,7 @@
         miniMap.innerHTML = QUESTIONS.map(function (q, idx) {
           const done = Boolean(state.questionLogs[idx] && state.questionLogs[idx].finishTime);
           const isNow = state.screen === 'question' && idx === state.currentIndex && !done;
-          const icon = done ? '⭐' : (isNow ? '🦊' : (q.id === 3 || q.id === 6 ? '⛺' : (q.id === 8 ? '🏆' : q.id)));
+          const icon = done ? '⭐' : (isNow ? '🦊' : (q.id === 8 ? '🏆' : q.id));
           const cls = ['map-dot', done ? 'done' : '', isNow ? 'now' : ''].filter(Boolean).join(' ');
           return '<div class="' + cls + '">' + icon + '</div>';
         }).join('');
@@ -2058,7 +2058,7 @@
           return;
         }
 
-        if (currentNum === 3 || currentNum === 6) {
+        if (false) { // 營火休息站已取消（Jerry 2026-12-14）
           state.screen = 'break';
           state.breakAfterNum = currentNum;
           saveState();
@@ -2334,6 +2334,7 @@
         render();
       });
 
+      if (state.screen === 'break') { goToNextQuestion(); saveState(); } // 營火休息站已取消，舊存檔停在休息畫面就直接進下一題
       render();
     })();
   </script>
