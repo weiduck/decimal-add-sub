@@ -5,15 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>小數直式加減法練習</title>
+  <title>小數寶藏工坊</title>
   <style>
-    /* =========================================================
-       基礎設定：米白底、黑字、無干擾動畫、防止 iPad 誤觸縮放或選字
-       ========================================================= */
     :root {
-      --bg-page: #FAF8F2;
+      --bg-page: #FAF6EC;
       --bg-card: #FFFFFF;
-      --text-main: #1C1C1C;
+      --text-main: #1E293B;
       --text-muted: #5C5C5C;
       --decimal-pink: #E0117F;
       --carry-blue: #1D63DC;
@@ -21,7 +18,7 @@
       --col-ones: #EEF7F0;
       --col-tenths: #FDF4E7;
       --col-hundredths: #F6EFF9;
-      --border-soft: #D6D3C9;
+      --border-soft: #DFD8C5;
       --border-active: #1D63DC;
       --bg-active: #E8F1FF;
       --error-border: #D92D20;
@@ -30,8 +27,8 @@
       --success-bg: #EAF8EE;
       --success-border: #22A055;
       --btn-key-bg: #FFFFFF;
-      --btn-key-border: #C9C5B8;
-      --btn-key-active: #E6E2D5;
+      --btn-key-border: #D2CBB8;
+      --btn-key-active: #EFECE2;
     }
 
     * {
@@ -47,14 +44,48 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background-color: var(--bg-page);
+      background: radial-gradient(circle at top, #FFFDF7 0%, #F7EFE0 100%);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-      overflow: hidden; /* iPad 尺寸免捲動 */
+      overflow: hidden;
+    }
+
+    /* 漂浮獎勵特效層 */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 95;
+      overflow: hidden;
+    }
+
+    .fx-particle {
+      position: absolute;
+      font-size: 32px;
+      animation: popFly 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popFly {
+      0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+      65% { opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot)); opacity: 0; }
+    }
+
+    @keyframes bouncePop {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
     }
 
     /* =========================================================
-       主容器排版（支援直向與橫向）
+       主容器排版（支援直向 820x1180 與橫向 1180x820 免捲動）
        ========================================================= */
     .app-shell {
       display: flex;
@@ -63,24 +94,109 @@
       height: 100dvh;
       max-width: 1200px;
       margin: 0 auto;
-      padding: 12px 20px 16px 20px;
+      padding: 10px 18px 14px;
+      justify-content: space-between;
     }
 
-    /* 頂部列：題號 + 右上角小灰色齒輪 */
+    /* 頂部列：關卡地圖進度 + 獎勵徽章 + 音效 + 隱藏齒輪 */
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 44px;
-      margin-bottom: 8px;
+      gap: 10px;
+      min-height: 46px;
+      margin-bottom: 6px;
       flex-shrink: 0;
     }
 
+    .quest-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 2px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 5px 14px;
+      box-shadow: 0 2px 0 #E5DEC9;
+    }
+
     .progress-label {
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--text-main);
-      letter-spacing: 0.04em;
+      font-size: 19px;
+      font-weight: 800;
+      color: #78350F;
+      white-space: nowrap;
+    }
+
+    .mini-map {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .map-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #F1ECE0;
+      border: 2px solid #D6CEBA;
+      font-size: 13px;
+      font-weight: 800;
+      color: #8C8474;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-dot.done {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #B45309;
+    }
+
+    .map-dot.now {
+      background: #DBEAFE;
+      border-color: #2563EB;
+      color: #1D4ED8;
+      transform: scale(1.12);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reward-badge {
+      background: #FFFFFF;
+      border: 2px solid #F3D999;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 0 #EAD6A2;
+    }
+
+    .combo-badge {
+      background: linear-gradient(135deg, #FFEDD5, #FED7AA);
+      border-color: #FB923C;
+      color: #C2410C;
+      animation: bouncePop 0.35s ease;
+    }
+
+    .snd-btn {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--border-soft);
+      border-radius: 12px;
+      background: #FFFFFF;
+      font-size: 19px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .gear-btn {
@@ -110,7 +226,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-evenly;
-      gap: 12px;
+      gap: 10px;
       min-height: 0;
     }
 
@@ -129,25 +245,26 @@
     .horizontal-eq {
       width: 100%;
       background: var(--bg-card);
-      border: 2px solid var(--border-soft);
-      border-radius: 14px;
-      padding: 10px 18px;
-      margin-bottom: 12px;
+      border: 2.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 8px 16px;
+      margin-bottom: 10px;
       text-align: center;
-      font-size: 38px;
-      font-weight: 700;
+      font-size: 36px;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
       color: var(--text-main);
       line-height: 1.2;
+      box-shadow: 0 3px 0 #E5DEC9;
     }
 
     .h-ans-box {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 3.2em;
-      height: 1.4em;
+      min-width: 3.1em;
+      height: 1.38em;
       padding: 0 0.3em;
       margin-left: 0.15em;
       vertical-align: middle;
@@ -159,8 +276,9 @@
       cursor: pointer;
     }
     .h-ans-box.selected { border-style: solid; border-width: 4px; border-color: var(--border-active); background: var(--bg-active); }
-    .h-ans-box.wrong { border-style: solid; border-width: 4px; border-color: var(--error-border); background: var(--error-bg); color: #B42318; }
+    .h-ans-box.wrong { border-style: solid; border-width: 4px; border-color: var(--error-border); background: var(--error-bg); color: #B42318; animation: shake 0.32s; }
     .h-ans-box.correct-locked { border-style: solid; border-color: var(--success-border); background: var(--success-bg); color: var(--success-text); }
+
     .num-grid .dot-key { grid-column: span 2; }
     .dot-glyph { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--decimal-pink); }
 
@@ -172,52 +290,49 @@
     .vertical-card {
       width: 100%;
       background: var(--bg-card);
-      border: 2px solid var(--border-soft);
-      border-radius: 18px;
-      padding: 16px 20px 20px 16px;
+      border: 2.5px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 12px 18px 16px 14px;
+      box-shadow: 0 4px 0 #E5DEC9;
     }
 
-    /* 直式網格：加號欄 + 十位 + 個位 + 小數點欄 + 十分位 + 百分位 */
     .calc-grid {
       display: grid;
-      grid-template-columns: 52px repeat(2, 1fr) 26px repeat(2, 1fr);
+      grid-template-columns: 48px repeat(2, 1fr) 24px repeat(2, 1fr);
       width: 100%;
       align-items: center;
     }
 
-    /* 各欄位淡淡底色 */
     .col-tens { background-color: var(--col-tens); }
     .col-ones { background-color: var(--col-ones); }
     .col-tenths { background-color: var(--col-tenths); }
     .col-hundredths { background-color: var(--col-hundredths); }
 
-    /* 欄頂名稱 */
     .col-header {
       text-align: center;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 800;
       color: var(--text-muted);
-      padding: 8px 4px 6px 4px;
+      padding: 7px 4px 5px;
       border-top-left-radius: 10px;
       border-top-right-radius: 10px;
     }
 
-    /* 進位小格列 */
     .carry-cell {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px 0 8px 0;
+      padding: 3px 0 6px;
     }
 
     .carry-btn {
       width: 48px;
-      height: 44px;
+      height: 42px;
       border: 2px dashed #B5B5B5;
       border-radius: 10px;
       background: #FFFFFF;
       color: var(--carry-blue);
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -230,31 +345,30 @@
       border-style: solid;
       border-color: var(--carry-blue);
       background: #EDF4FF;
+      animation: bouncePop 0.25s ease;
     }
 
-    /* 數字列（被加數、加數） */
     .digit-cell {
-      height: 70px;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 54px;
-      font-weight: 700;
+      font-size: 50px;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       line-height: 1;
       color: var(--text-main);
     }
 
-    /* 需要補零的空格（虛線框，點選後用鍵盤填入 0） */
     .pad-box {
       width: 100%;
-      max-width: 78px;
-      height: 60px;
+      max-width: 76px;
+      height: 54px;
       border: 3px dashed #8C8A82;
       border-radius: 12px;
       background-color: #FFFFFF;
-      font-size: 48px;
-      font-weight: 700;
+      font-size: 44px;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--text-main);
       display: flex;
@@ -277,6 +391,7 @@
       border-width: 4px;
       background-color: var(--error-bg);
       color: #B42318;
+      animation: shake 0.32s;
     }
 
     .pad-box.correct-locked {
@@ -287,27 +402,26 @@
     }
 
     .op-cell {
-      height: 70px;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 46px;
-      font-weight: 700;
+      font-size: 44px;
+      font-weight: 800;
       color: var(--text-main);
     }
 
-    /* 桃紅色放大小數點 */
     .decimal-cell {
-      height: 70px;
+      height: 62px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
     }
 
     .decimal-cell.answer-decimal {
-      height: 92px;
-      padding-bottom: 20px;
+      height: 82px;
+      padding-bottom: 16px;
     }
 
     .decimal-dot {
@@ -318,10 +432,9 @@
       display: inline-block;
     }
 
-    /* 橫線 */
     .calc-line-wrap {
       grid-column: 1 / -1;
-      padding: 6px 0 10px 0;
+      padding: 5px 0 8px;
     }
 
     .calc-line {
@@ -331,26 +444,25 @@
       width: 100%;
     }
 
-    /* 答案列方格 */
     .answer-cell {
-      height: 92px;
+      height: 82px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px;
+      padding: 4px 6px;
       border-bottom-left-radius: 10px;
       border-bottom-right-radius: 10px;
     }
 
     .answer-box {
       width: 100%;
-      max-width: 86px;
-      height: 78px;
+      max-width: 84px;
+      height: 70px;
       border: 3px solid #8C8A82;
       border-radius: 12px;
       background-color: #FFFFFF;
-      font-size: 54px;
-      font-weight: 700;
+      font-size: 50px;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--text-main);
       display: flex;
@@ -371,6 +483,7 @@
       border-width: 4px;
       background-color: var(--error-bg);
       color: #B42318;
+      animation: shake 0.32s;
     }
 
     .answer-box.correct-locked {
@@ -379,18 +492,18 @@
       color: var(--success-text);
     }
 
-    /* 回饋訊息列（固定高度避免畫面跳動） */
+    /* 回饋訊息列 */
     .feedback-bar {
       width: 100%;
-      min-height: 56px;
-      margin-top: 10px;
+      min-height: 48px;
+      margin-top: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 12px;
-      font-size: 24px;
-      font-weight: 700;
-      padding: 8px 16px;
+      border-radius: 14px;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 6px 14px;
       text-align: center;
     }
 
@@ -403,6 +516,7 @@
       background: var(--success-bg);
       color: var(--success-text);
       border: 2px solid var(--success-border);
+      animation: bouncePop 0.35s ease;
     }
 
     .feedback-bar.error {
@@ -412,58 +526,138 @@
     }
 
     /* =========================================================
-       數字鍵盤區（每顆至少 80x80px，間距寬）
+       步驟引導與數字鍵盤區
        ========================================================= */
     .keypad-section {
       width: 100%;
       max-width: 560px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
+    }
+
+    .guide-box {
+      width: 100%;
+      background: #FFFBEB;
+      border: 2.5px solid #F5C451;
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 3px 0 #EAD49A;
+    }
+
+    .guide-steps {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .guide-steps span {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #fff;
+      color: #9a8a5a;
+      border: 1.5px solid #ead9a6;
+    }
+
+    .guide-steps span.now {
+      background: #F59E0B;
+      color: #fff;
+      border-color: #F59E0B;
+    }
+
+    .guide-steps span.done {
+      background: #ECFDF5;
+      color: #15803D;
+      border-color: #86EFAC;
+    }
+
+    .guide-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fox-avatar {
+      font-size: 36px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .guide-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #78350F;
+    }
+
+    .guide-text {
+      font-size: 18px;
+      line-height: 1.45;
+      color: #451A03;
+      margin-top: 3px;
+    }
+
+    .guide-text b {
+      color: #C2410C;
+    }
+
+    .col-header.guide-now {
+      background: #F59E0B !important;
+      color: #fff !important;
+    }
+
+    .col-header.guide-now::before {
+      content: '▼ ';
     }
 
     .num-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 16px;
+      gap: 12px;
     }
 
     .num-key {
       min-width: 0;
-      min-height: 84px;
+      min-height: 76px;
       border: 2px solid var(--btn-key-border);
       border-radius: 16px;
       background: var(--btn-key-bg);
       color: var(--text-main);
-      font-size: 40px;
-      font-weight: 700;
+      font-size: 38px;
+      font-weight: 800;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 0;
+      box-shadow: 0 3px 0 #D2CBB8;
     }
 
     .num-key:active {
       background: var(--btn-key-active);
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #D2CBB8;
     }
 
     .num-key:disabled {
       opacity: 0.45;
       cursor: default;
+      transform: none;
     }
 
     .action-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 12px;
     }
 
     .action-btn {
-      min-height: 82px;
+      min-height: 74px;
       border-radius: 16px;
-      font-size: 28px;
-      font-weight: 700;
+      font-size: 26px;
+      font-weight: 800;
       cursor: pointer;
       border: 2px solid transparent;
       display: flex;
@@ -473,49 +667,52 @@
     }
 
     .btn-clear {
-      background: #F1EFE8;
-      border-color: #B9B4A6;
+      background: #F5F1E6;
+      border-color: #C4BEA9;
       color: var(--text-main);
+      box-shadow: 0 3px 0 #C4BEA9;
     }
 
     .btn-clear:active {
-      background: #E2DFD5;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #C4BEA9;
     }
 
     .btn-submit {
-      background: #1D63DC;
+      background: linear-gradient(180deg, #3B82F6, #1D63DC);
       border-color: #154BB0;
       color: #FFFFFF;
+      box-shadow: 0 4px 0 #154BB0;
     }
 
     .btn-submit:active {
-      background: #154BB0;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #154BB0;
     }
 
     .btn-next {
-      background: #1A8743;
-      border-color: #136B34;
+      background: linear-gradient(180deg, #34D399, #16A34A);
+      border-color: #15803D;
       color: #FFFFFF;
       grid-column: 1 / -1;
-    }
-
-    .btn-next:active {
-      background: #136B34;
+      font-size: 30px;
+      box-shadow: 0 5px 0 #15803D;
+      animation: bouncePop 0.35s ease;
     }
 
     /* =========================================================
-       橫向排版（iPad 橫向：左題目、右鍵盤，完全免捲動）
+       橫向排版（iPad 橫向 1180x820：左題目、右引導與鍵盤，完全免捲動）
        ========================================================= */
     @media (orientation: landscape) and (min-width: 840px) {
       .app-shell {
-        padding: 10px 24px 16px 24px;
+        padding: 8px 22px 12px;
       }
 
       .workspace {
         flex-direction: row;
         align-items: center;
         justify-content: center;
-        gap: 32px;
+        gap: 28px;
       }
 
       .problem-section {
@@ -526,71 +723,73 @@
       .keypad-section {
         flex: 1;
         max-width: 540px;
+        gap: 10px;
+      }
+
+      .horizontal-eq {
+        font-size: 32px;
+        padding: 6px 14px;
+        margin-bottom: 8px;
+      }
+
+      .vertical-card {
+        padding: 10px 14px 12px 10px;
+      }
+
+      .digit-cell, .op-cell, .decimal-cell {
+        height: 54px;
+        font-size: 46px;
+      }
+
+      .answer-cell, .decimal-cell.answer-decimal {
+        height: 74px;
+      }
+
+      .answer-box {
+        height: 64px;
+        font-size: 46px;
       }
 
       .num-grid {
-        gap: 14px;
+        gap: 10px;
       }
 
       .num-key {
-        min-width: 0;
-        min-height: 86px;
+        min-height: 72px;
+        font-size: 34px;
       }
 
       .action-btn {
-        min-height: 82px;
+        min-height: 68px;
+        font-size: 25px;
       }
     }
 
-    /* 較窄螢幕（如手機測試）微調避免破版 */
+    /* 較窄螢幕微調 */
     @media (max-width: 520px) {
-      .app-shell {
-        padding: 8px 10px 12px 10px;
-      }
-      .horizontal-eq {
-        font-size: 28px;
-        padding: 8px 12px;
-        margin-bottom: 8px;
-      }
-      .vertical-card {
-        padding: 10px 8px 12px 6px;
-      }
-      .calc-grid {
-        grid-template-columns: 34px repeat(2, 1fr) 18px repeat(2, 1fr);
-      }
-      .digit-cell, .answer-box {
-        font-size: 40px;
-      }
-      .pad-box {
-        height: 52px;
-        font-size: 36px;
-      }
-      .num-grid {
-        gap: 8px;
-      }
-      .num-key {
-        min-width: 0;
-        min-height: 64px;
-        font-size: 32px;
-      }
-      .action-btn {
-        min-height: 64px;
-        font-size: 22px;
-      }
+      .mini-map { display: none; }
+      .horizontal-eq { font-size: 28px; padding: 8px 12px; margin-bottom: 8px; }
+      .vertical-card { padding: 10px 8px 12px 6px; }
+      .calc-grid { grid-template-columns: 34px repeat(2, 1fr) 18px repeat(2, 1fr); }
+      .digit-cell, .answer-box { font-size: 38px; }
+      .pad-box { height: 48px; font-size: 34px; }
+      .num-grid { gap: 8px; }
+      .num-key { min-height: 62px; font-size: 30px; }
+      .action-btn { min-height: 62px; font-size: 22px; }
     }
 
     /* =========================================================
-       休息畫面與全部完成畫面（覆蓋整個工作區，保留右上齒輪）
+       休息畫面與全部完成獎勵畫面
        ========================================================= */
     .overlay-screen {
       position: fixed;
       inset: 58px 0 0 0;
-      background-color: var(--bg-page);
+      background: radial-gradient(circle at top, #FFFDF7 0%, #F7EFE0 100%);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 20px;
       z-index: 20;
     }
 
@@ -600,47 +799,76 @@
 
     .overlay-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       background: #FFFFFF;
-      border: 2px solid var(--border-soft);
-      border-radius: 22px;
-      padding: 40px 28px;
+      border: 3px solid #F59E0B;
+      border-radius: 26px;
+      padding: 32px 26px;
       text-align: center;
+      box-shadow: 0 8px 0 #D97706;
+    }
+
+    .overlay-emoji {
+      font-size: 74px;
+      line-height: 1;
+      margin-bottom: 12px;
     }
 
     .overlay-title {
-      font-size: 40px;
-      font-weight: 800;
-      margin: 0 0 16px 0;
-      color: var(--text-main);
+      font-size: 36px;
+      font-weight: 900;
+      margin: 0 0 12px 0;
+      color: #78350F;
     }
 
     .overlay-desc {
-      font-size: 24px;
-      line-height: 1.6;
+      font-size: 22px;
+      line-height: 1.55;
       color: var(--text-muted);
-      margin: 0 0 32px 0;
+      margin: 0 0 24px 0;
+      font-weight: 600;
+    }
+
+    .done-badges {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .done-pill {
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      border-radius: 16px;
+      padding: 10px 18px;
+      font-size: 21px;
+      font-weight: 800;
+      color: #78350F;
     }
 
     .overlay-btn {
       min-width: 240px;
-      min-height: 82px;
+      min-height: 78px;
       border: 2px solid #154BB0;
-      border-radius: 16px;
-      background: #1D63DC;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #3B82F6, #1D63DC);
       color: #FFFFFF;
-      font-size: 30px;
-      font-weight: 700;
+      font-size: 28px;
+      font-weight: 800;
       cursor: pointer;
       padding: 0 32px;
+      box-shadow: 0 5px 0 #154BB0;
     }
 
-    .overlay-btn:active {
-      background: #154BB0;
+    .overlay-btn.green {
+      background: linear-gradient(180deg, #34D399, #16A34A);
+      border-color: #15803D;
+      box-shadow: 0 5px 0 #15803D;
     }
 
     /* =========================================================
-       老師結果頁（獨立全螢幕視窗，可捲動檢視表格）
+       老師結果頁（連點右上角齒輪 5 下開啟，完整保留）
        ========================================================= */
     .teacher-modal {
       position: fixed;
@@ -801,42 +1029,40 @@
       color: #B42318;
       font-weight: 700;
     }
-
-    /* v6：步驟引導 */
-    .guide-box { width: 100%; background: #FFF8E1; border: 2px solid #F5C451; border-radius: 14px; padding: 10px 16px 12px; margin-bottom: 14px; }
-    .guide-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-    .guide-steps span { font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #9a8a5a; border: 1px solid #ead9a6; }
-    .guide-steps span.now { background: #F59E0B; color: #fff; border-color: #F59E0B; font-weight: 700; }
-    .guide-steps span.done { color: #4b8a4b; border-color: #b9d9b9; }
-    .guide-title { font-size: 22px; font-weight: 800; color: #6b4e00; }
-    .guide-text { font-size: 19px; line-height: 1.5; color: #4a3b10; margin-top: 2px; }
-    .guide-text b { color: #c2410c; }
-    .col-header.guide-now { background: #F59E0B !important; color: #fff !important; }
-    .col-header.guide-now::before { content: '▼ '; }
   </style>
 </head>
 <body>
+  <div id="fxLayer" class="fx-layer"></div>
+
   <!-- 主畫面 -->
   <div class="app-shell">
-    <!-- 頂部進度與隱藏齒輪 -->
+    <!-- 頂部進度地圖、獎勵與隱藏齒輪 -->
     <header class="top-bar">
-      <div id="progressLabel" class="progress-label">第 1／8 題</div>
-      <button id="gearBtn" class="gear-btn" type="button" aria-label="設定">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
-        </svg>
-      </button>
+      <div class="quest-pill">
+        <div id="progressLabel" class="progress-label">第 1／8 關</div>
+        <div id="miniMap" class="mini-map"></div>
+      </div>
+
+      <div class="top-right">
+        <div id="comboBadge" class="reward-badge combo-badge" style="display:none;">🔥 連對 2</div>
+        <div id="starBadge" class="reward-badge">⭐ 0</div>
+        <div id="coinBadge" class="reward-badge">🪙 0</div>
+        <button id="sndBtn" class="snd-btn" type="button" aria-label="切換音效">🔊</button>
+        <button id="gearBtn" class="gear-btn" type="button" aria-label="設定">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
-    <!-- 工作區：直式算式 + 數字鍵盤 -->
+    <!-- 工作區：直式算式 + 步驟引導與數字鍵盤 -->
     <main class="workspace">
       <section class="problem-section" aria-label="直式加減法題目">
-        <!-- 上方橫式題目 -->
         <div id="horizontalEq" class="horizontal-eq" aria-label="橫式題目"></div>
 
         <div class="vertical-card">
           <div class="calc-grid">
-            <!-- 欄頂位值名稱 -->
             <div></div>
             <div class="col-header col-tens">十位</div>
             <div class="col-header col-ones">個位</div>
@@ -844,7 +1070,6 @@
             <div class="col-header col-tenths">十分位</div>
             <div class="col-header col-hundredths">百分位</div>
 
-            <!-- 進位小格列 -->
             <div></div>
             <div class="carry-cell col-tens">
               <button type="button" class="carry-btn" data-carry="0" aria-label="十位進位"></button>
@@ -860,7 +1085,6 @@
               <button type="button" class="carry-btn" data-carry="3" aria-label="百分位進位"></button>
             </div>
 
-            <!-- 第一列數字（被加數） -->
             <div class="op-cell"></div>
             <div id="top-0" class="digit-cell col-tens"></div>
             <div id="top-1" class="digit-cell col-ones"></div>
@@ -868,7 +1092,6 @@
             <div id="top-2" class="digit-cell col-tenths"></div>
             <div id="top-3" class="digit-cell col-hundredths"></div>
 
-            <!-- 第二列數字（加數） -->
             <div class="op-cell" id="opCell">+</div>
             <div id="bot-0" class="digit-cell col-tens"></div>
             <div id="bot-1" class="digit-cell col-ones"></div>
@@ -876,12 +1099,10 @@
             <div id="bot-2" class="digit-cell col-tenths"></div>
             <div id="bot-3" class="digit-cell col-hundredths"></div>
 
-            <!-- 橫線 -->
             <div class="calc-line-wrap">
               <div class="calc-line"></div>
             </div>
 
-            <!-- 答案列 -->
             <div></div>
             <div class="answer-cell col-tens">
               <button type="button" class="answer-box" data-col="0" aria-label="十位答案"></button>
@@ -899,11 +1120,10 @@
           </div>
         </div>
 
-        <!-- 回饋訊息列 -->
-        <div id="feedbackBar" class="feedback-bar empty" aria-live="polite">　</div>
+        <div id="feedbackBar" class="feedback-bar empty" aria-live="polite"> </div>
       </section>
 
-      <!-- 大尺寸點擊鍵盤 -->
+      <!-- 步驟引導 + 大尺寸點擊鍵盤 -->
       <section class="keypad-section" aria-label="數字鍵盤">
         <div id="guideBox" class="guide-box" aria-live="polite"></div>
         <div class="num-grid">
@@ -922,8 +1142,8 @@
 
         <div class="action-row">
           <button type="button" id="btnClearCell" class="action-btn btn-clear">清除這一格</button>
-          <button type="button" id="btnSubmit" class="action-btn btn-submit">完成</button>
-          <button type="button" id="btnNext" class="action-btn btn-next" style="display: none;">下一題</button>
+          <button type="button" id="btnSubmit" class="action-btn btn-submit">✔ 完成</button>
+          <button type="button" id="btnNext" class="action-btn btn-next" style="display: none;">下一題 ➡️</button>
         </div>
       </section>
     </main>
@@ -932,17 +1152,21 @@
   <!-- 休息一下畫面（第 3 題與第 6 題完成後） -->
   <div id="breakScreen" class="overlay-screen" role="dialog" aria-modal="true">
     <div class="overlay-card">
-      <h1 class="overlay-title">休息一下</h1>
+      <div class="overlay-emoji">⛺</div>
+      <h1 class="overlay-title">營火休息站</h1>
       <p id="breakDesc" class="overlay-desc">你已經做完 3 題了，讓眼睛和手指休息一下，準備好再按「繼續」。</p>
-      <button type="button" id="btnContinue" class="overlay-btn">繼續</button>
+      <button type="button" id="btnContinue" class="overlay-btn">繼續闖關 🚀</button>
     </div>
   </div>
 
-  <!-- 全部完成畫面（第 8 題完成後） -->
+  <!-- 全部完成獎勵畫面（第 8 題完成後） -->
   <div id="doneScreen" class="overlay-screen" role="dialog" aria-modal="true">
     <div class="overlay-card">
-      <h1 class="overlay-title">全部做完了！</h1>
-      <p class="overlay-desc">8 題小數直式加減法都完成了，做得真棒！</p>
+      <div class="overlay-emoji">🏆</div>
+      <h1 class="overlay-title">小數寶藏全部解鎖！</h1>
+      <p class="overlay-desc">8 關小數直式加減法都闖關成功了，小狐狸工匠為你歡呼！</p>
+      <div id="doneBadges" class="done-badges"></div>
+      <button type="button" id="btnPlayAgain" class="overlay-btn green">再玩一輪新題目 🔄</button>
     </div>
   </div>
 
@@ -960,7 +1184,6 @@
     <div class="teacher-body">
       <div id="teacherToast" class="teacher-toast"></div>
 
-      <!-- 全部重來二次確認區（不用瀏覽器原生 confirm） -->
       <div id="resetConfirmBox" class="reset-confirm-box">
         <span style="font-weight: 700; color: #B42318;">確定要清除所有作答與紀錄，換一組新的隨機題目重新開始嗎？</span>
         <div style="display: flex; gap: 10px;">
@@ -1011,28 +1234,102 @@
     (function () {
       'use strict';
 
-      /* =========================================================
-         1. 固定 8 題題庫與標準答案（照順序、不隨機）
-         欄位索引：0=十位, 1=個位, 2=十分位, 3=百分位
-         needPadZero=true 表示該位需要挖出空格讓學生自己補 0
-         已驗算正解：
-         1. 7.3   +  2.05 =  9.35  (top-3 需補 0)
-         2. 6.6   +  3.48 = 10.08  (top-3 需補 0)
-         3. 17.38 +  2.62 = 20.00
-         4. 4.36  + 15.64 = 20.00
-         5. 2.81  +  3.09 =  5.90
-         6. 4.56  +  3.47 =  8.03
-         7. 8.2   + 17.38 = 25.58  (top-3 需補 0)
-         8. 6.9   + 14.95 = 21.85  (top-3 需補 0)
-         ========================================================= */
       const STORAGE_KEY = 'decimal_addsub_grade4_v5';
       const COL_NAMES = ['十位', '個位', '十分位', '百分位'];
       const PAUSE_THRESHOLD_SEC = 30;
 
-      // v5：隨機出題（每組 4 題加法＋4 題減法，打亂順序；每題至少一次進位或退位）
+      /* ==================== Web Audio 音效與彩帶特效 ==================== */
+      let soundOn = true;
+      let audioCtx = null;
+      let comboStreak = 0;
+
+      function playSound(type) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          if (type === 'tap') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(540, now);
+            osc.frequency.exponentialRampToValueAtTime(700, now + 0.055);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.07);
+          } else if (type === 'carry') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.12);
+          } else if (type === 'win') {
+            [523.25, 659.25, 783.99, 1046.5].forEach(function (freq, idx) {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+              gain.gain.setValueAtTime(0.18, now + idx * 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.28);
+              osc.connect(gain); gain.connect(audioCtx.destination);
+              osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.3);
+            });
+          } else if (type === 'grand') {
+            [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach(function (freq, idx) {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+              gain.gain.setValueAtTime(0.2, now + idx * 0.11);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.32);
+              osc.connect(gain); gain.connect(audioCtx.destination);
+              osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.35);
+            });
+          } else if (type === 'gentle') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.linearRampToValueAtTime(240, now + 0.18);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.21);
+          }
+        } catch (e) {}
+      }
+
+      function burstParticles(emojis) {
+        const layer = document.getElementById('fxLayer');
+        const list = emojis || ['⭐', '🪙', '✨', '🎉'];
+        const cx = window.innerWidth * 0.45;
+        const cy = window.innerHeight * 0.45;
+        for (let i = 0; i < 14; i++) {
+          const el = document.createElement('div');
+          el.className = 'fx-particle';
+          el.textContent = list[i % list.length];
+          const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.3;
+          const dist = 85 + Math.random() * 140;
+          el.style.left = cx + 'px';
+          el.style.top = cy + 'px';
+          el.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+          el.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 35) + 'px');
+          el.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 360) + 'deg');
+          layer.appendChild(el);
+          setTimeout(function () { el.remove(); }, 1050);
+        }
+      }
+
+      /* ==================== 出題邏輯（完全保留原版） ==================== */
       function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
       function randNum() {
-        // 回傳 { h: 以百分之一為單位的整數, dp: 小數位數 }，整數部分 1–19，末位不為 0
         var ip = rnd(1, 19), dp = Math.random() < 0.5 ? 1 : 2, h;
         if (dp === 1) h = ip * 100 + rnd(1, 9) * 10;
         else h = ip * 100 + rnd(0, 9) * 10 + rnd(1, 9);
@@ -1071,7 +1368,6 @@
             top: operandCells(a, b.dp),
             bot: operandCells(b, a.dp),
             ans: [res >= 1000 ? String(rd[0]) : '', String(rd[1]), String(rd[2]), (a.dp === 1 && b.dp === 1) ? '' : String(rd[3])],
-            // 加法：進位小格標在「收到進位」的那一位；減法：標在「借出 1」的那一位
             carries: carries
           };
         }
@@ -1083,14 +1379,12 @@
       }
       let QUESTIONS = generateQuestions();
 
-      // v4：橫式答案的標準寫法（小數點後尾數的 0 要去掉，例如 20.00 → 20、5.90 → 5.9）
       function canonicalAnswer(q) {
         var t = q.answerText;
         if (t.indexOf('.') !== -1) t = t.replace(/0+$/, '').replace(/\.$/, '');
         return t;
       }
 
-      // 取得該題所有需要補零的欄位 key（例如 ['top-3']）
       function getPadKeysForQuestion(q) {
         const keys = [];
         for (let i = 0; i < 4; i++) {
@@ -1100,7 +1394,6 @@
         return keys;
       }
 
-      // 取得該題預設選取的輸入格（若有補零空格，預設先選補零格；否則選百分位答案格）
       function getDefaultTargetForIndex(index) {
         const padKeys = getPadKeysForQuestion(QUESTIONS[index]);
         if (padKeys.length > 0) return padKeys[0];
@@ -1108,40 +1401,38 @@
         return (q0.top[3].val === '' && q0.bot[3].val === '') ? 'ans-2' : 'ans-3';
       }
 
-      /* =========================================================
-         2. 狀態管理與 localStorage 持久化
-         ========================================================= */
+      /* ==================== 狀態與 localStorage ==================== */
       function createInitialState() {
         QUESTIONS = generateQuestions();
         return {
           questions: QUESTIONS,
-          currentIndex: 0,           // 目前題號索引 (0~7)
-          screen: 'question',        // 'question' | 'break' | 'done'
-          breakAfterNum: null,       // 3 或 6
-          selectedTarget: getDefaultTargetForIndex(0), // 'ans-0'~'ans-3' 或 'top-3'/'bot-3'
-          answers: ['', '', '', ''], // 目前題目填入的答案
-          hAnswer: '',               // v4：橫式答案（學生自己再填一次）
+          currentIndex: 0,
+          screen: 'question',
+          breakAfterNum: null,
+          selectedTarget: getDefaultTargetForIndex(0),
+          answers: ['', '', '', ''],
+          hAnswer: '',
           hWrong: false,
-          padInputs: {},             // 補零空格填入內容，例如 { 'top-3': '0' }
-          carries: [false, false, false, false], // 目前題目進位小格
-          wrongCols: [],             // 目前標紅的錯誤答案欄位
-          wrongPads: [],             // 目前標紅的錯誤補零格
-          currentSolved: false,      // 目前這一題是否已答對（等待按下一題）
+          padInputs: {},
+          carries: [false, false, false, false],
+          wrongCols: [],
+          wrongPads: [],
+          currentSolved: false,
           questionLogs: QUESTIONS.map(function (q) {
             return {
               id: q.id,
               startTime: null,
               finishTime: null,
               durationSec: null,
-              firstAttemptWrongCols: null, // null 代表尚未按過完成
-              carryCorrect: null,          // boolean
-              carryDetail: '',             // 詳細說明
+              firstAttemptWrongCols: null,
+              carryCorrect: null,
+              carryDetail: '',
               submitCount: 0
             };
           }),
-          pauses: [],                // { questionNum, cellName, durationSec, startTime, endTime }
-          exitLogs: [],              // { questionNum, screen, time } 未做完就離開的紀錄
-          ongoingPause: null         // 防止停頓中直接關閉頁面遺失紀錄
+          pauses: [],
+          exitLogs: [],
+          ongoingPause: null
         };
       }
 
@@ -1153,26 +1444,19 @@
           if (!parsed || !Array.isArray(parsed.questions) || !Array.isArray(parsed.questionLogs) || parsed.questionLogs.length !== parsed.questions.length) {
             return createInitialState();
           }
-          // 相容舊版暫存資料
-          if (!parsed.padInputs || typeof parsed.padInputs !== 'object') {
-            parsed.padInputs = {};
-          }
+          if (!parsed.padInputs || typeof parsed.padInputs !== 'object') parsed.padInputs = {};
           QUESTIONS = parsed.questions;
-          // v6：兩個數都只有一位小數時，百分位答案空著即可（舊存檔裡是 '0'）
           QUESTIONS.forEach(function (q) {
             if (q.top[3].val === '' && q.bot[3].val === '' && !q.top[3].needPadZero && !q.bot[3].needPadZero) q.ans[3] = '';
           });
           if (typeof parsed.hAnswer !== 'string') parsed.hAnswer = '';
           if (typeof parsed.hWrong !== 'boolean') parsed.hWrong = false;
-          if (!Array.isArray(parsed.wrongPads)) {
-            parsed.wrongPads = [];
-          }
+          if (!Array.isArray(parsed.wrongPads)) parsed.wrongPads = [];
           if (!parsed.selectedTarget) {
             parsed.selectedTarget = typeof parsed.selectedCol === 'number'
               ? 'ans-' + parsed.selectedCol
               : getDefaultTargetForIndex(parsed.currentIndex || 0);
           }
-          // 若上次有未結算的停頓，直接併入 pauses
           if (parsed.ongoingPause && parsed.ongoingPause.durationSec >= PAUSE_THRESHOLD_SEC) {
             parsed.pauses.push(parsed.ongoingPause);
             parsed.ongoingPause = null;
@@ -1186,23 +1470,37 @@
       let state = loadState();
       let lastActivityTs = Date.now();
       let teacherOpen = false;
-
-      // 齒輪連點 5 下計數
       let gearTapCount = 0;
       let gearTapTimer = null;
 
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          // 忽略私密瀏覽模式下的儲存限制
-        }
+        } catch (err) {}
       }
 
-      /* =========================================================
-         3. DOM 元素參照
-         ========================================================= */
+      function computeRewards() {
+        let stars = 0;
+        let coins = 0;
+        let firstTryWins = 0;
+        state.questionLogs.forEach(function (log) {
+          if (log.finishTime) {
+            stars += 1;
+            const isFirst = log.submitCount === 1;
+            if (isFirst) firstTryWins += 1;
+            coins += isFirst ? 2 : 1;
+          }
+        });
+        return { stars: stars, coins: coins, firstTryWins: firstTryWins };
+      }
+
+      /* ==================== DOM 參照 ==================== */
       const progressLabel = document.getElementById('progressLabel');
+      const miniMap = document.getElementById('miniMap');
+      const comboBadge = document.getElementById('comboBadge');
+      const starBadge = document.getElementById('starBadge');
+      const coinBadge = document.getElementById('coinBadge');
+      const sndBtn = document.getElementById('sndBtn');
       const horizontalEq = document.getElementById('horizontalEq');
       const feedbackBar = document.getElementById('feedbackBar');
       const btnClearCell = document.getElementById('btnClearCell');
@@ -1216,6 +1514,8 @@
       const breakDesc = document.getElementById('breakDesc');
       const btnContinue = document.getElementById('btnContinue');
       const doneScreen = document.getElementById('doneScreen');
+      const doneBadges = document.getElementById('doneBadges');
+      const btnPlayAgain = document.getElementById('btnPlayAgain');
 
       const teacherModal = document.getElementById('teacherModal');
       const teacherSummary = document.getElementById('teacherSummary');
@@ -1224,25 +1524,26 @@
       const teacherToast = document.getElementById('teacherToast');
       const resetConfirmBox = document.getElementById('resetConfirmBox');
 
-      /* =========================================================
-         4. 時間格式化與停頓偵測（超過 30 秒無點擊）
-         ========================================================= */
+      sndBtn.addEventListener('click', function () {
+        soundOn = !soundOn;
+        sndBtn.textContent = soundOn ? '🔊' : '🔇';
+        playSound('tap');
+      });
+
+      /* ==================== 時間與停頓偵測 ==================== */
       function formatTime(ts) {
         if (!ts) return '—';
         const d = new Date(ts);
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
-        const ss = String(d.getSeconds()).padStart(2, '0');
-        return hh + ':' + mm + ':' + ss;
+        return String(d.getHours()).padStart(2, '0') + ':' +
+               String(d.getMinutes()).padStart(2, '0') + ':' +
+               String(d.getSeconds()).padStart(2, '0');
       }
 
       function formatDateTime(ts) {
         if (!ts) return '—';
         const d = new Date(ts);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return y + '/' + m + '/' + day + ' ' + formatTime(ts);
+        return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' +
+               String(d.getDate()).padStart(2, '0') + ' ' + formatTime(ts);
       }
 
       function isActivelyAnswering() {
@@ -1254,19 +1555,14 @@
         if (target === 'h-ans') return '橫式答案';
         if (target.indexOf('ans-') === 0) {
           const col = Number(target.slice(4));
-          if (col >= 0 && col < COL_NAMES.length) {
-            return COL_NAMES[col];
-          }
+          if (col >= 0 && col < COL_NAMES.length) return COL_NAMES[col];
         } else if (target.indexOf('top-') === 0 || target.indexOf('bot-') === 0) {
           const col = Number(target.slice(4));
-          if (col >= 0 && col < COL_NAMES.length) {
-            return '補0格（' + COL_NAMES[col] + '）';
-          }
+          if (col >= 0 && col < COL_NAMES.length) return '補0格（' + COL_NAMES[col] + '）';
         }
         return '未選取';
       }
 
-      // 每次有效點擊時呼叫，檢查剛才是否停頓超過 30 秒
       function recordActivity() {
         const now = Date.now();
         if (isActivelyAnswering()) {
@@ -1286,7 +1582,6 @@
         lastActivityTs = now;
       }
 
-      // 每秒檢查一次：若正在停頓超過 30 秒，先暫存於 ongoingPause 以防學生直接關掉視窗
       setInterval(function () {
         if (!isActivelyAnswering()) return;
         const now = Date.now();
@@ -1303,7 +1598,6 @@
         }
       }, 1000);
 
-      // 偵測學生未做完就離開頁面（切換分頁、鎖定螢幕、關閉 Safari）
       function handlePageExit() {
         if (state.screen !== 'done') {
           const qNum = state.screen === 'break'
@@ -1311,34 +1605,21 @@
             : QUESTIONS[state.currentIndex].id;
           const now = Date.now();
           const lastExit = state.exitLogs[state.exitLogs.length - 1];
-          // 避免 pagehide 與 visibilitychange 同秒重複記兩筆
           if (!lastExit || now - lastExit.time > 3000) {
-            state.exitLogs.push({
-              questionNum: qNum,
-              screen: state.screen,
-              time: now
-            });
+            state.exitLogs.push({ questionNum: qNum, screen: state.screen, time: now });
           }
           saveState();
         }
       }
 
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') {
-          handlePageExit();
-        } else if (document.visibilityState === 'visible') {
-          // 回到畫面時重設互動基準，避免把背景待機算進互動停頓
-          lastActivityTs = Date.now();
-        }
+        if (document.visibilityState === 'hidden') handlePageExit();
+        else if (document.visibilityState === 'visible') lastActivityTs = Date.now();
       });
 
-      window.addEventListener('pagehide', function () {
-        handlePageExit();
-      });
+      window.addEventListener('pagehide', handlePageExit);
 
-      /* =========================================================
-         5. 畫面渲染
-         ========================================================= */
+      /* ==================== 畫面渲染 ==================== */
       function ensureQuestionStarted() {
         if (state.screen !== 'question') return;
         const log = state.questionLogs[state.currentIndex];
@@ -1349,8 +1630,26 @@
         }
       }
 
+      function renderTopHud() {
+        const rewards = computeRewards();
+        starBadge.textContent = '⭐ ' + rewards.stars;
+        coinBadge.textContent = '🪙 ' + rewards.coins;
+        if (comboStreak >= 2) {
+          comboBadge.style.display = 'inline-flex';
+          comboBadge.textContent = '🔥 連對 ' + comboStreak;
+        } else {
+          comboBadge.style.display = 'none';
+        }
 
-      /* v6：步驟引導——依照目前選的格子，告訴學生這一步要做什麼 */
+        miniMap.innerHTML = QUESTIONS.map(function (q, idx) {
+          const done = Boolean(state.questionLogs[idx] && state.questionLogs[idx].finishTime);
+          const isNow = state.screen === 'question' && idx === state.currentIndex && !done;
+          const icon = done ? '⭐' : (isNow ? '🦊' : (q.id === 3 || q.id === 6 ? '⛺' : (q.id === 8 ? '🏆' : q.id)));
+          const cls = ['map-dot', done ? 'done' : '', isNow ? 'now' : ''].filter(Boolean).join(' ');
+          return '<div class="' + cls + '">' + icon + '</div>';
+        }).join('');
+      }
+
       function renderGuide(q) {
         var box = document.getElementById('guideBox');
         var pads = getPadKeysForQuestion(q);
@@ -1363,9 +1662,11 @@
           if (c.needPadZero) return state.padInputs[row + '-' + i] || '0';
           return c.val;
         }
+        var foxEmoji = state.currentSolved ? '🥳' : ((state.wrongCols.length || state.wrongPads.length || state.hWrong) ? '🤗' : '🦊');
+
         if (state.currentSolved) {
-          cur = steps.length; title = '這題完成了！';
-          text = '按右下角的「' + (state.currentIndex === QUESTIONS.length - 1 ? '完成練習' : '下一題') + '」。';
+          cur = steps.length; title = '這關破解成功！';
+          text = '按右下角的「' + (state.currentIndex === QUESTIONS.length - 1 ? '領取總獎盃 🏆' : '下一題 ➡️') + '」繼續冒險！';
         } else if (t.indexOf('top-') === 0 || t.indexOf('bot-') === 0) {
           cur = 1; title = '先補 0，讓位數對齊';
           text = '上下兩個數的小數位數不一樣。在<b>虛線格</b>裡填 <b>0</b>，兩個數一樣長，才不會對錯位。';
@@ -1405,38 +1706,53 @@
           cur = (pads.length ? 3 : 2) + (hasH ? 1 : 0);
           title = hasH ? '檢查一下，再按「完成」' : '把答案寫成橫式';
           text = '把直式下面的答案抄到「=」後面，<b>要點小數點</b>。<br>小數點後面<b>最後的 0 要去掉</b>（例：5.90 → 5.9，20.00 → 20）。' +
-            (hasH ? '<br>寫好了就按<b>「完成」</b>。' : '');
+            (hasH ? '<br>寫好了就按<b>「✔ 完成」</b>。' : '');
         } else {
           cur = 1; title = '先點一個格子'; text = '從最右邊的答案格開始算。';
         }
-        box.innerHTML = '<div class="guide-steps">' + steps.map(function (st, k) {
+
+        box.innerHTML =
+          '<div class="guide-steps">' + steps.map(function (st, k) {
             return '<span class="' + (k + 1 === cur ? 'now' : (k + 1 < cur ? 'done' : '')) + '">' + (k + 1) + ' ' + st + '</span>';
-          }).join('') + '</div><div class="guide-title">' + title + '</div><div class="guide-text">' + text + '</div>';
+          }).join('') + '</div>' +
+          '<div class="guide-head">' +
+            '<div class="fox-avatar">' + foxEmoji + '</div>' +
+            '<div>' +
+              '<div class="guide-title">' + title + '</div>' +
+              '<div class="guide-text">' + text + '</div>' +
+            '</div>' +
+          '</div>';
+
         document.querySelectorAll('.col-header').forEach(function (h, k) { h.classList.toggle('guide-now', k === guideCol); });
       }
+
       function render() {
-        // 控制休息畫面與完成畫面
+        renderTopHud();
         breakScreen.classList.toggle('visible', state.screen === 'break');
         doneScreen.classList.toggle('visible', state.screen === 'done');
 
         if (state.screen === 'break') {
-          progressLabel.textContent = '休息時間';
+          progressLabel.textContent = '營火休息站';
           breakDesc.textContent =
-            '你已經做完 ' + state.breakAfterNum + ' 題了，讓眼睛和手指休息一下，準備好再按「繼續」。';
+            '你已經完成 ' + state.breakAfterNum + ' 關了！讓眼睛看看遠方、活動一下手指，準備好再按「繼續闖關」。';
           return;
         }
 
         if (state.screen === 'done') {
-          progressLabel.textContent = '第 8／8 題（已完成）';
+          progressLabel.textContent = '第 8／8 關（全破！）';
+          const rewards = computeRewards();
+          doneBadges.innerHTML =
+            '<div class="done-pill">⭐ 收集 ' + rewards.stars + ' 顆星星</div>' +
+            '<div class="done-pill">🪙 獲得 ' + rewards.coins + ' 枚金幣</div>' +
+            '<div class="done-pill">⚡ 一次全對 ' + rewards.firstTryWins + ' 關</div>';
           return;
         }
 
         ensureQuestionStarted();
 
         const q = QUESTIONS[state.currentIndex];
-        progressLabel.textContent = '第 ' + q.id + '／' + QUESTIONS.length + ' 題';
+        progressLabel.textContent = '第 ' + q.id + '／' + QUESTIONS.length + ' 關';
 
-        // 渲染上方橫式題目（加上「= ?」，小數點用桃紅色標示）
         var dotify = function (t) { return t.replace(/\./g, '<span class="inline-dot">.</span>'); };
         var hCls = ['h-ans-box',
           (!state.currentSolved && state.selectedTarget === 'h-ans') ? 'selected' : '',
@@ -1445,7 +1761,6 @@
         horizontalEq.innerHTML = dotify(q.text) + ' = ' +
           '<button type="button" id="hAnsBox" class="' + hCls + '" aria-label="橫式答案">' + dotify(state.hAnswer) + '</button>';
 
-        // 渲染被加數與加數（需要補零的格子挖空為可點選的虛線方格）
         function renderOperandCell(el, cellData, padKey, colIdx) {
           if (cellData.needPadZero) {
             const val = state.padInputs[padKey] || '';
@@ -1472,7 +1787,6 @@
         }
 
         document.getElementById('opCell').textContent = q.op === '-' ? '−' : '+';
-        // 渲染進位小格（減法時是退位小格：借出 1 的那一位標 −1）
         carryBtns.forEach(function (btn, idx) {
           const active = Boolean(state.carries[idx]);
           btn.textContent = active ? (q.op === '-' ? '−1' : '1') : '';
@@ -1481,7 +1795,6 @@
           btn.disabled = state.currentSolved;
         });
 
-        // 渲染答案格
         answerBoxes.forEach(function (box, idx) {
           box.textContent = state.answers[idx];
           box.classList.toggle('selected', !state.currentSolved && state.selectedTarget === 'ans-' + idx);
@@ -1489,42 +1802,41 @@
           box.classList.toggle('correct-locked', state.currentSolved);
         });
 
-        // 數字鍵與操作按鈕狀態
         numKeys.forEach(function (key) {
           key.disabled = state.currentSolved ||
             (key.getAttribute('data-num') === '.' && state.selectedTarget !== 'h-ans');
         });
-        btnClearCell.textContent = state.selectedTarget === 'h-ans' ? '倒退一格' : '清除這一格';
+        btnClearCell.textContent = state.selectedTarget === 'h-ans' ? '⌫ 倒退一格' : '清除這一格';
 
         renderGuide(q);
         if (state.currentSolved) {
           btnClearCell.style.display = 'none';
           btnSubmit.style.display = 'none';
           btnNext.style.display = 'flex';
-          btnNext.textContent = state.currentIndex === QUESTIONS.length - 1 ? '完成練習' : '下一題';
+          btnNext.textContent = state.currentIndex === QUESTIONS.length - 1 ? '領取總獎盃 🏆' : '下一題 ➡️';
           feedbackBar.className = 'feedback-bar success';
-          feedbackBar.textContent = '答對了！';
+          const log = state.questionLogs[state.currentIndex];
+          const coinsGot = log && log.submitCount === 1 ? 2 : 1;
+          feedbackBar.textContent = '🎉 答對了！獲得 ⭐ +1、🪙 +' + coinsGot;
         } else {
           btnClearCell.style.display = 'flex';
           btnSubmit.style.display = 'flex';
           btnNext.style.display = 'none';
           if (state.wrongCols.length > 0 || state.wrongPads.length > 0 || state.hWrong) {
             feedbackBar.className = 'feedback-bar error';
-            feedbackBar.textContent = '紅色框框的地方再算算看喔！';
+            feedbackBar.textContent = '沒關係，紅色框框的地方再算算看喔！';
           } else {
             feedbackBar.className = 'feedback-bar empty';
-            feedbackBar.textContent = '　';
+            feedbackBar.textContent = ' ';
           }
         }
       }
 
-      /* =========================================================
-         6. 學生作答互動事件（只用點擊，無拖曳、無長按）
-         ========================================================= */
-      // 點選答案方格
+      /* ==================== 學生作答互動事件 ==================== */
       answerBoxes.forEach(function (box) {
         box.addEventListener('click', function () {
           if (state.currentSolved) return;
+          playSound('tap');
           recordActivity();
           const col = Number(box.getAttribute('data-col'));
           state.selectedTarget = 'ans-' + col;
@@ -1533,29 +1845,29 @@
         });
       });
 
-      // v4：點選橫式答案格
       horizontalEq.addEventListener('click', function (e) {
         if (!e.target.closest('#hAnsBox') || state.currentSolved) return;
+        playSound('tap');
         recordActivity();
         state.selectedTarget = 'h-ans';
         saveState();
         render();
       });
 
-      // 點選補零空格（事件委派）
       document.querySelector('.calc-grid').addEventListener('click', function (e) {
         const padBtn = e.target.closest('.pad-box');
         if (!padBtn || state.currentSolved) return;
+        playSound('tap');
         recordActivity();
         state.selectedTarget = padBtn.getAttribute('data-pad');
         saveState();
         render();
       });
 
-      // 點選進位小格（點一下出現藍色 1，再點一下取消）
       carryBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
           if (state.currentSolved) return;
+          playSound('carry');
           recordActivity();
           const idx = Number(btn.getAttribute('data-carry'));
           state.carries[idx] = !state.carries[idx];
@@ -1564,10 +1876,10 @@
         });
       });
 
-      // 點選數字鍵 0–9
       numKeys.forEach(function (key) {
         key.addEventListener('click', function () {
           if (state.currentSolved) return;
+          playSound('tap');
           recordActivity();
           const num = key.getAttribute('data-num');
           const target = state.selectedTarget || 'ans-3';
@@ -1582,29 +1894,23 @@
           } else if (target.indexOf('ans-') === 0) {
             const col = Number(target.slice(4));
             state.answers[col] = num;
-            state.selectedTarget = col > 0 ? 'ans-' + (col - 1) : 'h-ans'; // 填完自動跳到左邊一格；十位填完跳到橫式答案
-            // 修改該格後，移除該格的紅色錯誤標記
-            state.wrongCols = state.wrongCols.filter(function (c) {
-              return c !== col;
-            });
+            state.selectedTarget = col > 0 ? 'ans-' + (col - 1) : 'h-ans';
+            state.wrongCols = state.wrongCols.filter(function (c) { return c !== col; });
           } else if (target.indexOf('top-') === 0 || target.indexOf('bot-') === 0) {
             state.padInputs[target] = num;
-            // v3：補 0 格填完，自動跳到下一個補 0 格；都填完就跳到百分位答案格
             var pk = getPadKeysForQuestion(QUESTIONS[state.currentIndex]);
             var nextPad = pk.filter(function (k) { return !(state.padInputs[k]); })[0];
             state.selectedTarget = nextPad || 'ans-3';
-            state.wrongPads = state.wrongPads.filter(function (k) {
-              return k !== target;
-            });
+            state.wrongPads = state.wrongPads.filter(function (k) { return k !== target; });
           }
           saveState();
           render();
         });
       });
 
-      // 清除這一格
       btnClearCell.addEventListener('click', function () {
         if (state.currentSolved) return;
+        playSound('tap');
         recordActivity();
         const target = state.selectedTarget || '';
         if (target === 'h-ans') {
@@ -1615,22 +1921,17 @@
         } else if (target.indexOf('ans-') === 0) {
           const col = Number(target.slice(4));
           state.answers[col] = '';
-          state.wrongCols = state.wrongCols.filter(function (c) {
-            return c !== col;
-          });
+          state.wrongCols = state.wrongCols.filter(function (c) { return c !== col; });
           saveState();
           render();
         } else if (target.indexOf('top-') === 0 || target.indexOf('bot-') === 0) {
           state.padInputs[target] = '';
-          state.wrongPads = state.wrongPads.filter(function (k) {
-            return k !== target;
-          });
+          state.wrongPads = state.wrongPads.filter(function (k) { return k !== target; });
           saveState();
           render();
         }
       });
 
-      // 檢查進位小格是否填對並產生文字說明
       function evaluateCarries(expected, actual, op) {
         const word = op === '-' ? '退位' : '進位';
         const missing = [];
@@ -1653,7 +1954,6 @@
         return { ok: ok, detail: detail };
       }
 
-      // 按「完成」批改
       btnSubmit.addEventListener('click', function () {
         if (state.currentSolved) return;
         recordActivity();
@@ -1664,7 +1964,6 @@
 
         log.submitCount += 1;
 
-        // 逐欄檢查答案（十位若正解為空，填空白才算對；其他欄位須完全一致）
         const wrongIndices = [];
         for (let i = 0; i < 4; i++) {
           const okLeadingZero = ((i === 0 || i === 3) && q.ans[i] === '' && state.answers[i] === '0');
@@ -1673,7 +1972,6 @@
           }
         }
 
-        // 檢查需要補零的空格是否填入 '0'
         const wrongPadKeys = [];
         const padKeys = getPadKeysForQuestion(q);
         padKeys.forEach(function (padKey) {
@@ -1682,13 +1980,11 @@
           }
         });
 
-        // v4：檢查橫式答案（尾數的 0 要去掉）
         const hTarget = canonicalAnswer(q);
         const hOk = state.hAnswer === hTarget;
         const hSameValue = !hOk && state.hAnswer !== '' && state.hAnswer !== '.' &&
           Number(state.hAnswer) === Number(hTarget);
 
-        // 記錄「第一次按完成時哪幾欄錯」
         if (log.firstAttemptWrongCols === null) {
           const firstWrongs = [];
           wrongPadKeys.forEach(function (padKey) {
@@ -1705,7 +2001,6 @@
           log.firstAttemptWrongCols = firstWrongs;
         }
 
-        // 評估進位小格
         const carryEval = evaluateCarries(q.carries, state.carries, q.op);
         if (log.carryCorrect === null) {
           log.carryCorrect = carryEval.ok;
@@ -1718,7 +2013,6 @@
 
         state.hWrong = !hOk;
         if (wrongIndices.length === 0 && wrongPadKeys.length === 0 && hOk) {
-          // 全部答對
           state.wrongCols = [];
           state.wrongPads = [];
           state.currentSolved = true;
@@ -1727,11 +2021,14 @@
             ? Math.max(1, Math.round((now - log.startTime) / 1000))
             : 0;
           state.ongoingPause = null;
+          comboStreak += 1;
+          playSound('win');
+          burstParticles(log.submitCount === 1 ? ['⭐', '🪙', '⚡', '🎉'] : ['⭐', '🪙', '✨']);
         } else {
-          // 有錯：只標紅錯誤的格子，不直接給答案
+          comboStreak = 0;
+          playSound('gentle');
           state.wrongCols = wrongIndices;
           state.wrongPads = wrongPadKeys;
-          // 將選取框移至第一個錯誤的補零格，或最右邊的錯誤答案格，方便學生直接修改
           if (wrongPadKeys.length > 0) {
             state.selectedTarget = wrongPadKeys[0];
           } else if (wrongIndices.length === 0) {
@@ -1748,19 +2045,19 @@
         }
       });
 
-      // 按「下一題」或「完成練習」
       btnNext.addEventListener('click', function () {
+        playSound('tap');
         const currentNum = QUESTIONS[state.currentIndex].id;
 
-        // 第 8 題完成 -> 進入全部完成畫面
         if (state.currentIndex === QUESTIONS.length - 1) {
           state.screen = 'done';
           saveState();
           render();
+          playSound('grand');
+          setTimeout(function () { burstParticles(['🏆', '⭐', '🪙', '🎉', '🎊']); }, 120);
           return;
         }
 
-        // 第 3 題與第 6 題做完 -> 跳出「休息一下」畫面
         if (currentNum === 3 || currentNum === 6) {
           state.screen = 'break';
           state.breakAfterNum = currentNum;
@@ -1772,9 +2069,18 @@
         goToNextQuestion();
       });
 
-      // 休息畫面按「繼續」
       btnContinue.addEventListener('click', function () {
+        playSound('tap');
         goToNextQuestion();
+      });
+
+      btnPlayAgain.addEventListener('click', function () {
+        playSound('win');
+        comboStreak = 0;
+        state = createInitialState();
+        lastActivityTs = Date.now();
+        saveState();
+        render();
       });
 
       function goToNextQuestion() {
@@ -1796,9 +2102,7 @@
         render();
       }
 
-      /* =========================================================
-         7. 老師隱藏入口（齒輪連點 5 下）與結果頁
-         ========================================================= */
+      /* ==================== 老師隱藏入口（齒輪連點 5 下）與結果頁（完全保留） ==================== */
       document.getElementById('gearBtn').addEventListener('click', function () {
         gearTapCount += 1;
         clearTimeout(gearTapTimer);
@@ -1806,7 +2110,6 @@
           gearTapCount = 0;
           openTeacherModal();
         } else {
-          // 超過 2 秒沒續點就歸零，防止學生不小心累計點到
           gearTapTimer = setTimeout(function () {
             gearTapCount = 0;
           }, 2000);
@@ -1859,7 +2162,6 @@
           '<div><strong>作答進度：</strong>已完成 ' + completedCount + ' ／ ' + QUESTIONS.length + ' 題（' + statusText + '）</div>' +
           '<div><strong>中途離開紀錄：</strong>' + exitHtml + '</div>';
 
-        // 渲染各題表格
         questionLogBody.innerHTML = '';
         QUESTIONS.forEach(function (q, idx) {
           const log = state.questionLogs[idx];
@@ -1891,7 +2193,6 @@
           questionLogBody.appendChild(tr);
         });
 
-        // 渲染停頓紀錄表格
         const pauses = getAllPausesForReport();
         pauseLogBody.innerHTML = '';
         if (pauses.length === 0) {
@@ -1911,7 +2212,6 @@
         }
       }
 
-      // 產生純文字結果報告
       function buildPlainTextReport() {
         const lines = [];
         const completedCount = state.questionLogs.filter(function (l) {
@@ -1979,7 +2279,6 @@
         }, 3000);
       }
 
-      // 複製結果文字（使用 textarea + execCommand 相容 iPad Safari 與離線環境）
       document.getElementById('btnCopyReport').addEventListener('click', function () {
         const text = buildPlainTextReport();
         const ta = document.createElement('textarea');
@@ -2014,7 +2313,6 @@
         }
       });
 
-      // 全部重來（內嵌確認框）
       document.getElementById('btnResetAsk').addEventListener('click', function () {
         resetConfirmBox.classList.add('visible');
       });
@@ -2026,9 +2324,8 @@
       document.getElementById('btnResetConfirm').addEventListener('click', function () {
         try {
           localStorage.removeItem(STORAGE_KEY);
-        } catch (err) {
-          // 忽略錯誤
-        }
+        } catch (err) {}
+        comboStreak = 0;
         state = createInitialState();
         lastActivityTs = Date.now();
         saveState();
@@ -2037,7 +2334,6 @@
         render();
       });
 
-      // 初始化渲染
       render();
     })();
   </script>
